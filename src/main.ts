@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { ConfigService } from '@nestjs/config';
 import { LoggerService } from './common/logger/logger.service';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 
@@ -20,8 +21,13 @@ async function bootstrap() {
   // Глобальный фильтр исключений
   app.useGlobalFilters(new GlobalExceptionFilter(logger));
 
+  // Конфигурация приложения
+  const configService = app.get(ConfigService);
+  const apiPrefix = configService.get<string>('app.apiPrefix', 'api/v1');
+  const port = configService.get<number>('app.port', 5000);
+
   // Глобальный префикс API
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix(apiPrefix);
 
   // Валидация
   app.useGlobalPipes(new ValidationPipe({
@@ -47,8 +53,6 @@ async function bootstrap() {
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
-
-  const port = 5000;
   
   try {
     logger.log(`📡 Попытка запуска сервера на порту ${port}...`, 'Bootstrap');
